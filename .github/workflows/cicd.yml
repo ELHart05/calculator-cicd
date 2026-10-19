@@ -27,6 +27,32 @@ jobs:
 
       # TODO 1: build one image per service.
       # Tag every image with the first 7 characters of the commit SHA.
+      - name: Build
+        shell: bash
+        run: |
+          TAG=${GITHUB_SHA::7}
+          echo "Building images with tag $TAG"
+          for s in $SERVICES; do
+            docker build -t calc-$s:$TAG services/$s
+            # kind keeps its own containerd image store, separate from the host
+            # Docker daemon, so each freshly built image must be loaded into the
+            # node. On Docker Desktop (where the lab was written) this step is not
+            # needed because its K8s shares the host Docker image store.
+            kind load docker-image calc-$s:$TAG --name calculator
+          done
 
       # TODO 2: deploy to the local cluster.
       # Replace IMAGE_TAG in the manifests, apply them, then wait for every rollout.
+      - name: Deploy
+        shell: bash
+        run: |
+          TAG=${GITHUB_SHA::7}
+          kubectl config use-context kind-calculator
+          kubectl apply -f k8s/00-namespace.yaml
+          for f in k8s/*.yaml; do
+            [ "$f" = "k8s/00-namespace.yaml" ] && continue
+            sed "s/IMAGE_TAG/$TAG/g" "$f" | kubectl apply -f -
+          done
+          for s in $SERVICES; do
+            kubectl -n calculator rollout status deployment/$s --timeout=180s
+          done
