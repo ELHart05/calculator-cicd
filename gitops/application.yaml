@@ -1,4 +1,4 @@
-# Replace ELHart05 by your GitHub login. Then: kubectl apply -f gitops/application.yaml
+# Argo CD Application for calculator-cicd. Apply with: kubectl apply -f gitops/application.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
