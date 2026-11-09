@@ -9,12 +9,12 @@ resources:
 
 images:
   - name: calc-calculator
-    newTag: "39a91ab"
+    newTag: "b60dc1e"
   - name: calc-sum
-    newTag: "39a91ab"
+    newTag: "b60dc1e"
   - name: calc-sub
-    newTag: "39a91ab"
+    newTag: "b60dc1e"
   - name: calc-mul
-    newTag: "39a91ab"
+    newTag: "b60dc1e"
   - name: calc-div
-    newTag: "39a91ab"
+    newTag: "b60dc1e"
