@@ -1,11 +1,13 @@
 'use strict';
 const http = require('http');
 const os = require('os');
+const { createMetrics } = require('./metrics');
 
 const NAME = 'calculator';
 const VERSION = 'v1';
 const PORT = process.env.PORT || 8080;
 const TIMEOUT_MS = Number(process.env.TIMEOUT_MS || 2000);
+const ERROR_RATE = Number(process.env.ERROR_RATE || 0); // share of requests answered with a 500
 const URLS = {
   '+': process.env.SUM_URL || 'http://sum-service:8080',
   '-': process.env.SUB_URL || 'http://sub-service:8080',
@@ -73,6 +75,7 @@ function handler(req, res) {
   let body = '';
   req.on('data', (c) => (body += c));
   req.on('end', async () => {
+    if (Math.random() < ERROR_RATE) return send(res, 500, 'injected error');
     try {
       const result = await evaluate(body, callService);
       console.log('[' + NAME + '] ' + body.trim() + ' = ' + result);
@@ -85,8 +88,10 @@ function handler(req, res) {
   });
 }
 
+const metrics = createMetrics(VERSION);
+
 if (require.main === module) {
-  http.createServer(handler).listen(PORT, () => console.log('[' + NAME + '] ' + VERSION + ' listening on ' + PORT));
+  http.createServer(metrics.wrap(handler)).listen(PORT, () => console.log('[' + NAME + '] ' + VERSION + ' listening on ' + PORT));
 }
 
 module.exports = { evaluate };

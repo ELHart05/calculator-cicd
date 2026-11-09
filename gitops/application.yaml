@@ -1,0 +1,21 @@
+# Replace <your_login> by your GitHub login. Then: kubectl apply -f gitops/application.yaml
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: calculator
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/<your_login>/calculator-cicd.git
+    targetRevision: main
+    path: k8s
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: calculator
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: false   # part B.6: set it to true and apply the file again
+    syncOptions:
+      - CreateNamespace=true

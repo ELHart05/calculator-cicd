@@ -1,0 +1,32 @@
+# Apply with: kubectl apply -k monitoring/
+# The configuration files are turned into ConfigMaps.
+# When you edit one of them and apply again, the pod restarts by itself.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - 00-namespace.yaml
+  - prometheus.yaml
+  - grafana.yaml
+
+configMapGenerator:
+  - name: prometheus-config
+    namespace: monitoring
+    files:
+      - prometheus/prometheus.yml
+  - name: prometheus-rules
+    namespace: monitoring
+    files:
+      - prometheus/rules.yml
+  - name: grafana-datasource
+    namespace: monitoring
+    files:
+      - grafana/datasource.yml
+  - name: grafana-dashboard-provider
+    namespace: monitoring
+    files:
+      - grafana/dashboards.yml
+  - name: grafana-dashboards
+    namespace: monitoring
+    files:
+      - grafana/calculator-qos.json

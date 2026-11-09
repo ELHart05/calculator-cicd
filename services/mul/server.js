@@ -1,12 +1,14 @@
 'use strict';
 const http = require('http');
 const os = require('os');
+const { createMetrics } = require('./metrics');
 
 const NAME = 'mul';
 const VERSION = 'v1';
 const PORT = process.env.PORT || 8080;
 const WORK_MS = Number(process.env.WORK_MS || 0);   // CPU time burned per request
 const DELAY_MS = Number(process.env.DELAY_MS || 0); // extra waiting time per request
+const ERROR_RATE = Number(process.env.ERROR_RATE || 0); // share of requests answered with a 500
 
 let sick = false;
 const hold = [];
@@ -63,6 +65,7 @@ function handler(req, res) {
   req.on('end', () => {
     const args = parse(body);
     if (!args) return send(res, 400, 'expected two numbers, for example: 2 3');
+    if (Math.random() < ERROR_RATE) return send(res, 500, 'injected error');
     burnCpu(WORK_MS);
     setTimeout(() => {
       try {
@@ -76,8 +79,10 @@ function handler(req, res) {
   });
 }
 
+const metrics = createMetrics(VERSION);
+
 if (require.main === module) {
-  http.createServer(handler).listen(PORT, () => console.log('[' + NAME + '] ' + VERSION + ' listening on ' + PORT));
+  http.createServer(metrics.wrap(handler)).listen(PORT, () => console.log('[' + NAME + '] ' + VERSION + ' listening on ' + PORT));
 }
 
 module.exports = { compute };

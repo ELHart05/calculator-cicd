@@ -1,0 +1,49 @@
+# Copy this file to .github/workflows/cicd.yml (lab 2, part B).
+name: calculator-cicd
+
+on:
+  push:
+    branches: [main]
+    # A change in k8s/ goes straight to Argo CD. It does not need a build.
+    paths-ignore:
+      - "k8s/**"
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # the pipeline pushes the new tag to Git
+
+jobs:
+  build-test-publish:
+    runs-on: self-hosted
+    env:
+      SERVICES: "calculator sum sub mul div"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Test
+        shell: bash
+        run: |
+          for s in $SERVICES; do
+            docker build --target test -t calc-$s-test services/$s
+          done
+
+      - name: Build
+        shell: bash
+        run: |
+          TAG=${GITHUB_SHA::7}
+          for s in $SERVICES; do
+            docker build -t calc-$s:$TAG services/$s
+          done
+
+      # TODO: write the step "Update manifests".
+      # There is no kubectl in this pipeline anymore. The pipeline only edits Git.
+      #   1. Write the tag (first 7 characters of the SHA) in k8s/kustomization.yaml.
+      #      Every line "newTag: ..." must receive it. Keep the quotes around the tag.
+      #   2. If nothing changed, stop without error.
+      #   3. Set git user.name and user.email, commit with a message that ends with [skip ci].
+      #   4. Rebase on origin/main, then push to main. Hint: git push origin HEAD:main

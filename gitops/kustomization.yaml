@@ -1,0 +1,20 @@
+# Copy this file to k8s/kustomization.yaml (lab 2, part B).
+# The manifests no longer contain a tag. The tag lives here, in one place.
+# The pipeline rewrites the tag after each build. Argo CD applies the result.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - calculator.yaml
+
+images:
+  - name: calc-calculator
+    newTag: "REPLACE_ME"
+  - name: calc-sum
+    newTag: "REPLACE_ME"
+  - name: calc-sub
+    newTag: "REPLACE_ME"
+  - name: calc-mul
+    newTag: "REPLACE_ME"
+  - name: calc-div
+    newTag: "REPLACE_ME"

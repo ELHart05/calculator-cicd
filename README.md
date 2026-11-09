@@ -1,9 +1,12 @@
-# Calculator lab kit
+# Calculator lab kit 2
 
-Starter files of the CI/CD and QoS lab. Follow the lab handout.
+Files of lab 2: observability, SLOs and GitOps. Follow the lab handout.
 
-- services/: five Node.js microservices (code, unit tests, Dockerfile)
-- k8s/: Kubernetes manifests
-- scripts/: helpers to build the images by hand
-- tools/: patch file used in Part 5
-- .github/workflows/cicd.yml: the pipeline you complete in Part 3
+Copy the content of this folder into your repository calculator-cicd. Accept the overwrite.
+
+* services/*/server.js, metrics.js, Dockerfile: the five services now expose /metrics and accept ERROR_RATE
+* monitoring/: Prometheus and Grafana (part A)
+* gitops/: files you copy in part B (kustomization, application, pipeline)
+* scripts/: pull-images.sh, reset-lab.sh, load.sh, setup-argocd.sh
+
+Run the scripts from Git Bash on Windows, or from a terminal on Linux.

@@ -1,0 +1,45 @@
+groups:
+  # SLIs: computed every 5 seconds and stored as new series.
+  - name: calculator-sli
+    interval: 5s
+    rules:
+      # Share of answers with a 5xx code, per service, over 1 minute.
+      # The second part of the query gives 0 to the services without any error.
+      - record: service:request_error_ratio:rate1m
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{code=~"5.."}[1m]))
+            /
+            sum by (service) (rate(http_requests_total[1m]))
+          )
+          or
+          (0 * sum by (service) (rate(http_requests_total[1m])))
+      # 95th percentile of the response time, per service, over 1 minute.
+      - record: service:request_latency_p95:rate1m
+        expr: histogram_quantile(0.95, sum by (service, le) (rate(http_request_duration_seconds_bucket[1m])))
+
+  # SLO: 99% of the requests succeed, so the error budget is 1% (0.01).
+  # Burn rate = error ratio / 0.01. A burn rate of 1 uses the budget at the planned speed.
+  - name: calculator-slo
+    rules:
+      - alert: ErrorBudgetBurnWarning
+        expr: service:request_error_ratio:rate1m > 2 * 0.01
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} burns its error budget more than 2 times too fast"
+      - alert: ErrorBudgetBurnCritical
+        expr: service:request_error_ratio:rate1m > 10 * 0.01
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} burns its error budget more than 10 times too fast"
+      - alert: LatencySLOViolated
+        expr: service:request_latency_p95:rate1m > 0.25
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.service }} has a p95 above 250 ms"
