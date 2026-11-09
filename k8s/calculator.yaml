@@ -49,7 +49,7 @@ metadata:
   labels:
     app: sum
 spec:
-  replicas: 4
+  replicas: 1
   strategy:
     type: RollingUpdate
     rollingUpdate:
@@ -85,6 +85,11 @@ spec:
           env:
             - name: WORK_MS
               value: "0"
+          resources:
+            requests:
+              memory: "64Mi"
+            limits:
+              memory: "128Mi"
 ---
 apiVersion: v1
 kind: Service
