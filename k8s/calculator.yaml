@@ -85,11 +85,8 @@ spec:
           env:
             - name: WORK_MS
               value: "0"
-          resources:
-            requests:
-              memory: "64Mi"
-            limits:
-              memory: "128Mi"
+            - name: ERROR_RATE
+              value: "0.08"
 ---
 apiVersion: v1
 kind: Service
