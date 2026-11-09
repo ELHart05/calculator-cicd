@@ -208,6 +208,8 @@ spec:
           env:
             - name: WORK_MS
               value: "0"
+            - name: DELAY_MS
+              value: "1500"
 ---
 apiVersion: v1
 kind: Service
