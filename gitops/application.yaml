@@ -1,4 +1,4 @@
-# Replace <your_login> by your GitHub login. Then: kubectl apply -f gitops/application.yaml
+# Replace ELHart05 by your GitHub login. Then: kubectl apply -f gitops/application.yaml
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -7,7 +7,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: https://github.com/<your_login>/calculator-cicd.git
+    repoURL: https://github.com/ELHart05/calculator-cicd.git
     targetRevision: main
     path: k8s
   destination:
@@ -16,6 +16,6 @@ spec:
   syncPolicy:
     automated:
       prune: true
-      selfHeal: false   # part B.6: set it to true and apply the file again
+      selfHeal: true
     syncOptions:
       - CreateNamespace=true
