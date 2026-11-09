@@ -43,3 +43,23 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.service }} has a p95 above 250 ms"
+
+      # D.4 (better alert): page only on a LASTING burn, never on a short burst.
+      # Both windows must exceed 5x the budget (0.05): the 1m value from the
+      # recording rule, and the 5m value computed here. A 20s burst lifts the 1m
+      # window but not the 5m window, so the "and" stays false and nobody is paged.
+      - alert: ErrorBudgetBurnFastSustained
+        expr: |
+          (service:request_error_ratio:rate1m > 5 * 0.01)
+          and
+          (
+            sum by (service) (rate(http_requests_total{code=~"5.."}[5m]))
+            /
+            sum by (service) (rate(http_requests_total[5m]))
+            > 5 * 0.01
+          )
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.service }} burns >5x its budget over both 1m and 5m (sustained)"
