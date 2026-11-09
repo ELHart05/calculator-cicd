@@ -3,14 +3,20 @@ name: calculator-cicd
 on:
   push:
     branches: [main]
+    # A change in k8s/ goes straight to Argo CD. It does not need a build.
+    paths-ignore:
+      - "k8s/**"
   workflow_dispatch:
 
 concurrency:
   group: deploy
   cancel-in-progress: false
 
+permissions:
+  contents: write   # the pipeline pushes the new tag to Git
+
 jobs:
-  build-test-deploy:
+  build-test-publish:
     runs-on: self-hosted
     env:
       SERVICES: "calculator sum sub mul div"
@@ -25,34 +31,42 @@ jobs:
             docker build --target test -t calc-$s-test services/$s
           done
 
-      # TODO 1: build one image per service.
-      # Tag every image with the first 7 characters of the commit SHA.
       - name: Build
         shell: bash
         run: |
           TAG=${GITHUB_SHA::7}
-          echo "Building images with tag $TAG"
           for s in $SERVICES; do
             docker build -t calc-$s:$TAG services/$s
             # kind keeps its own containerd image store, separate from the host
             # Docker daemon, so each freshly built image must be loaded into the
-            # node. On Docker Desktop (where the lab was written) this step is not
-            # needed because its K8s shares the host Docker image store.
+            # node. On Docker Desktop (where the kit was written) K8s shares the
+            # host image store, so this line is not needed there.
             kind load docker-image calc-$s:$TAG --name calculator
           done
 
-      # TODO 2: deploy to the local cluster.
-      # Replace IMAGE_TAG in the manifests, apply them, then wait for every rollout.
-      - name: Deploy
+      # The pipeline no longer deploys. It only writes the new tag into Git.
+      # Argo CD notices the change and applies it to the cluster.
+      - name: Update manifests
         shell: bash
         run: |
           TAG=${GITHUB_SHA::7}
-          kubectl config use-context kind-calculator
-          kubectl apply -f k8s/00-namespace.yaml
-          for f in k8s/*.yaml; do
-            [ "$f" = "k8s/00-namespace.yaml" ] && continue
-            sed "s/IMAGE_TAG/$TAG/g" "$f" | kubectl apply -f -
-          done
-          for s in $SERVICES; do
-            kubectl -n calculator rollout status deployment/$s --timeout=180s
-          done
+          # 1. Write the tag in every "newTag:" line. Keep the quotes: a tag of
+          #    only digits (e.g. 1234567) would otherwise be read as a number.
+          sed -i "s/newTag: .*/newTag: \"$TAG\"/" k8s/kustomization.yaml
+
+          # 2. Stop without error if nothing changed (re-run of the same commit).
+          if git diff --quiet -- k8s/kustomization.yaml; then
+            echo "Manifests already at $TAG, nothing to do."
+            exit 0
+          fi
+
+          # 3. Commit the tag. The message ends with [skip ci] so this very commit
+          #    does not start another run.
+          git config user.name  "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add k8s/kustomization.yaml
+          git commit -m "deploy: set image tag to $TAG [skip ci]"
+
+          # 4. Rebase on the latest main, then push from the runner.
+          git pull --rebase origin main
+          git push origin HEAD:main

@@ -17,7 +17,7 @@ spec:
     spec:
       containers:
         - name: calculator
-          image: calc-calculator:IMAGE_TAG
+          image: calc-calculator
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -65,7 +65,7 @@ spec:
     spec:
       containers:
         - name: sum
-          image: calc-sum:IMAGE_TAG
+          image: calc-sum
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -119,7 +119,7 @@ spec:
     spec:
       containers:
         - name: sub
-          image: calc-sub:IMAGE_TAG
+          image: calc-sub
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -160,7 +160,7 @@ spec:
     spec:
       containers:
         - name: mul
-          image: calc-mul:IMAGE_TAG
+          image: calc-mul
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
@@ -201,7 +201,7 @@ spec:
     spec:
       containers:
         - name: div
-          image: calc-div:IMAGE_TAG
+          image: calc-div
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
